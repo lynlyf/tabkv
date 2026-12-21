@@ -1,0 +1,12 @@
+# Simulated regional earthquake catalog (synthetic offline data, not real events)
+agency = MOCK_NET
+catalog = demo_reloc_v1
+datum = WGS84
+mag_scale = Mw
+
+#:DELIMITER: ,
+#:COLUMNS: event_id:str origin_time:datetime lat:float lon:float depth_km:float mag:float mag_err:float? note:str
+#:---
+SIM_2026_0001, 2026-01-03T04:12:18.4Z, 35.612, 139.845, 24.5, 5.2, 0.1, "synthetic offshore"
+SIM_2026_0002, 2026-01-03T07:45:02.0Z, 35.598, 139.861, 22.1, 4.1, null, "synthetic aftershock"
+SIM_2026_0003, 2026-01-04T19:03:55.2Z, 35.630, 139.812, 28.0, 4.8, , "missing uncertainty"

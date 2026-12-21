@@ -1,0 +1,12 @@
+# Simulated parameter sweep manifest (no real job execution)
+solver = acoustic_2d
+dt:float = 0.001
+n_steps:int = 2000
+out_root = /tmp/sim_runs
+
+#:DELIMITER: ,
+#:COLUMNS: run_id:str seed:int damping:float? freq_hz:float out_dir:str
+#:---
+run_001, 42, null, 5.0, "${out_root}/${run_id}"
+run_002, 43, 0.02, 8.0, "${out_root}/${run_id}"
+run_003, 44, , 12.5, "${out_root}/${run_id}"

@@ -1,0 +1,9 @@
+# Simulated CMT moment tensor solutions (synthetic offline data, not real events)
+catalog = mock_cmt_v1
+unit = dyn_cm
+
+#:DELIMITER: |
+#:TYPES: event_id:str centroid_time:datetime depth_km:float mw:float half_duration:float mt:dict nodal_planes:list
+#:---
+event_id=SIM_2026_0001 | centroid_time=2026-01-03T04:12:21.5Z | depth_km=26.2 | mw=5.2 | mt='{"mrr": 1.4e24, "mtt": -1.1e24, "mpp": -0.3e24, "mrt": 0.5e24, "mrp": -0.2e24, "mtp": 0.4e24}' | nodal_planes='[[215, 42, 78], [51, 49, 101]]'
+event_id=SIM_2026_0003 | centroid_time=2026-01-04T19:03:58.0Z | depth_km=29.4 | mw=4.8 | half_duration=0.8 | mt='{"mrr": -0.6e23, "mtt": 0.4e23, "mpp": 0.2e23, "mrt": 0.1e23, "mrp": -0.3e23, "mtp": 0.2e23}' | nodal_planes='[[140, 65, -25], [241, 67, -153]]'
