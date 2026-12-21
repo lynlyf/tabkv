@@ -1,74 +1,88 @@
 # TabKV
 
-Plain-text tabular key-value format (`.tkv`) with a shared variable header, `${var}` reuse, and typed flat records, plus a zero-dependency Python implementation.
+Plain-text tabular key-value format (`.tkv`) that pairs a shared variable header with typed flat records (columnar or free key-value), plus a zero-dependency Python implementation and CLI.
 
-[Spec](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md) · [Python API & CLI](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md) · [Agent Skill](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/SKILL.md)
+[Spec](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md) · [Python API & CLI](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md) · [Agent Skill](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/SKILL.md) · [Examples](https://github.com/lynlyf/tabkv/tree/main/examples)
 
-## Format Comparison
+## The Format
 
-| Format | Shared Header / `${var}` | Explicit Types & `T?` | Typical Use |
-| :--- | :---: | :---: | :--- |
-| **TabKV** | Yes | Yes | Parameter sweeps, catalogs, batch request manifests |
-| **CSV / TSV** | No | No (all strings) | Generic tabular exchange, spreadsheets, DataFrames |
-| **JSONL / NDJSON** | No | Implicit (no schema) | High-volume logs, streaming pipelines |
-| **JSON** | No | Implicit (no schema) | General APIs, nested data exchange |
-| **YAML / TOML** | YAML anchors / No | Implicit | App configuration, infrastructure declarations |
-| **Parquet / SQLite** | Table metadata | Yes | Large-scale analytics, persistent queries |
+**Columnar mode** (`#:C:` / `#:COLUMNS:`):
 
-## Quick Start
-
-```python
-import io
-import tabkv
-
-text = """
-agency = MOCK_NET
-base_url = https://mock.example.invalid/events
+```tkv
+base_url = https://example.invalid/events
 #:D: ,
-#:C: event_id:str origin_time:datetime mag:float mag_err:float? url:str
+#:C: id:str time:datetime mag:float err:float? url:str
 #:---
-SIM_001, 2026-01-03T04:12:18Z, 5.2, 0.1, "${base_url}/${event_id}"
-SIM_002, 2026-01-03T07:45:02Z, 4.1, null, "${base_url}/${event_id}"
-"""
-
-res = tabkv.loads(text)          # Use tabkv.load(fp, limit=N) for files
-res.common_vars                  # {'agency': 'MOCK_NET', 'base_url': '...'}
-res.to_records()                 # List of merged record dicts
-res.to_columnar()                # Column-oriented dict of lists
-res.to_json()                    # Strict JSON string (allow_nan=False)
-
-tkv = tabkv.dumps(res.to_records(), auto_common=True)  # or tabkv.dump(data, fp)
-
-# O(1) entry-memory streaming reader
-rows = list(tabkv.load_stream(io.StringIO(text)))
+e1, 2026-01-03T04:12:18Z, 5.2, 0.1, "${base_url}/${id}"
+e2, 2026-01-03T07:45:02Z, 4.1, null, "${base_url}/${id}"
 ```
 
-`Parser` is strict by default (`allow_unknown_directive`, `allow_duplicate_vars`, `allow_undefined_vars`, `coerce_int` are all `False`). It also supports `key_normalizer`, `on_type_error` (per-field fallback), `on_error` (notification-only, re-raises), `register_type_handler(name, fn)`, `check(fp)`, `check_all(fp, max_errors=50)`, and `inspect_schema(fp)`.
+**Free key-value mode** (`#:T:` / `#:TYPES:`, mutually exclusive with `#:C:`):
+
+```tkv
+solver = wave2d
+#:D: |
+#:T: steps:int dt:float tags:list
+#:---
+run=r1 | steps=2000 | dt=0.001 | damping:float=0.02
+run=r2 | steps=4000 | dt=0.0005 | tags='["gpu", "fp32"]'
+```
+
+Core rules: UTF-8 without BOM · `1 physical line = 1 logical record` · flat identifier keys (`[A-Za-z_][A-Za-z0-9_]*`) · 9 base types (`str int float bool list dict date time datetime`) + `?` nullable suffix.
+
+## Install
+
+Requires Python >= 3.10 (zero runtime dependencies):
+
+```bash
+uv add tabkv        # or: pip install tabkv
+```
+
+## Python
+
+```python
+import tabkv
+
+with open("examples/earthquake_catalog.tkv", encoding="utf-8") as fp:
+    res = tabkv.load(fp, limit=10)       # or tabkv.loads(text, limit=10)
+
+res.common_vars                          # shared header dict
+res.to_records()                         # merged dicts (common_vars + row)
+res.to_columnar()                        # column-oriented dict of lists
+res.to_json()                            # strict JSON (allow_nan=False)
+
+tkv = tabkv.dumps(res.to_records(), auto_common=True)
+with open("big.tkv", encoding="utf-8") as fp:
+    rows = list(tabkv.load_stream(fp))   # O(1) entry memory
+```
+
+Full API (`Parser`, `DEFAULT_CONFIG`, `Result`, `suggest_layout`, custom type handlers, error codes): [python_api.md](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md).
 
 ## CLI
 
 ```bash
-tabkv --help                                       # Directives, types, and key regex cheatsheet
-tabkv check data.tkv --all --max-errors 0          # O(1) validation (default strict; add --lenient)
-tabkv schema data.tkv                              # O(1) header-only schema summary
-tabkv to-json data.tkv --format ndjson --limit 10  # .tkv -> JSON (full | records | columnar | ndjson)
-tabkv to-tkv data.json --suggest                   # Read-only layout hints (delimiter/columnar/common)
-tabkv to-tkv data.json --auto-common               # JSON list or {common_vars, entries} -> .tkv
+tabkv schema data.tkv                              # O(1) header, columns, types, common_vars
+tabkv to-json data.tkv --format ndjson --limit 10  # .tkv -> JSON (full|records|columnar|ndjson)
+tabkv check data.tkv --all                         # validate (emits error_count & truncated)
+tabkv to-tkv data.json --suggest                   # read-only layout hints
+tabkv to-tkv data.json --auto-common > out.tkv     # JSON -> .tkv
 ```
 
-All commands accept `-` for `stdin`. Exit codes: `0` ok, `1` syntax/type/ref/encoding/JSON error, `2` IO error. Errors are emitted as JSON on `stderr`.
+Use `-` for `stdin`. Exit codes: `0` ok, `1` data/encoding/JSON error, `2` IO error (JSON on `stderr`).
 
-## Error Codes
+## Why TabKV?
 
-| Class / Source | `code` | Trigger |
-| :--- | :--- | :--- |
-| `TabKVSyntaxError` | `SYNTAX_ERROR` | UTF-8 BOM, invalid/conflicting/duplicate directives, invalid or duplicate keys, unterminated quotes, missing `=`, forbidden delimiters |
-| `TabKVTypeError` | `TYPE_ERROR` | Unknown type, `null`/empty in non-nullable non-string field, conversion failure |
-| `TabKVRefError` | `REF_ERROR` | Undefined variable (strict default) or circular reference |
-| CLI | `ENCODING_ERROR` / `JSON_ERROR` / `IO_ERROR` | Invalid UTF-8 / JSON parse or serialize error / file IO error |
+| Format | Shared Header / `${var}` | Explicit Types & `T?` | Typical Use |
+| :--- | :---: | :---: | :--- |
+| **TabKV** | Yes | Yes | Parameter sweeps, catalogs, batch request manifests |
+| **CSV / TSV** | No | No (all strings) | Generic tabular exchange, spreadsheets |
+| **JSONL / NDJSON** | No | Implicit (no schema) | High-volume logs, streaming pipelines |
+| **JSON** | No | Implicit (no schema) | General APIs, nested data exchange |
+| **YAML / TOML** | YAML anchors / No | Implicit | App configuration, infrastructure |
+| **Parquet / SQLite** | Table metadata | Yes | Large-scale analytics, queries |
 
-## Agent Usage
+## For AI Agents
 
-- **Self-contained skill package**: [skills/tabkv/SKILL.md](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/SKILL.md) bundles its own `references/` with no parent-repo paths, so it can be copied or symlinked standalone into any agent skills directory (e.g. `.agents/skills/tabkv`).
-- **Without repo or skill**: run `tabkv --help` or `python -c "import tabkv; help(tabkv)"` for built-in syntax, API, and CLI cheatsheets.
-- **Context-safe workflow**: run `tabkv schema <file>` first, preview with `tabkv to-json <file> --format ndjson --limit 10` (pipe-safe with `head`), and validate with `tabkv check <file> --all` (returns `error_count` and `truncated`).
+- **Self-contained skill**: copy or symlink [skills/tabkv/](https://github.com/lynlyf/tabkv/tree/main/skills/tabkv) into your agent skills directory (no parent-repo paths).
+- **Without the repo or skill**: run `tabkv --help` or `python -c "import tabkv; help(tabkv)"` for built-in syntax, API, and CLI cheatsheets.
+- **Context-safe workflow**: `schema` first -> `to-json --format ndjson --limit 10` -> `check --all`.
