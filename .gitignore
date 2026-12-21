@@ -5,3 +5,4 @@ ops/.cache/
 dist/
 build/
 *.egg-info/
+README.zh-CN.md
