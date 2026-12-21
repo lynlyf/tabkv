@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TabKV — Tabular Key-Value Format (.tkv)</title>
+    <meta
+      name="description"
+      content="Plain-text tabular key-value format (.tkv) with shared variable headers, typed flat records, zero-dependency Python API, CLI, and self-contained agent skill."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">TKV</span>
+          <span>TabKV</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#playground">Playground</a>
+          <a href="#why">Compare</a>
+          <a href="#spec">Spec</a>
+          <a href="#usage">API &amp; CLI</a>
+          <a href="#agents">Agents</a>
+          <a href="https://github.com/lynlyf/tabkv">GitHub</a>
+          <a href="https://pypi.org/project/tabkv/">PyPI</a>
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch color theme">
+            Auto
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container">
+          <span class="eyebrow">tabkv · .tkv · UTF-8</span>
+          <h1>Shared headers. Typed flat records. One line per entry.</h1>
+          <p class="hero-lead">
+            TabKV is a plain-text data format that pairs a shared <code>key = value</code> header
+            and <code>${var}</code> reuse with either columnar (<code>#:C:</code>) or free key-value
+            (<code>#:T:</code>) rows — backed by a zero-dependency Python library, CLI, and
+            self-contained agent skill.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#playground">Try Playground</a>
+            <div class="install-pill">
+              <code id="install-cmd">uv add tabkv</code>
+              <button type="button" class="icon-btn" data-copy-target="install-cmd">Copy</button>
+            </div>
+            <a
+              class="btn"
+              href="https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md"
+            >
+              Read Spec
+            </a>
+            <a class="btn" href="https://pypi.org/project/tabkv/">PyPI</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="playground" aria-labelledby="playground-title">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="playground-title">Interactive Playground</h2>
+            <p class="section-note">
+              Runs strictly client-side in your browser. Zero data leaves your device.
+            </p>
+          </div>
+
+          <div class="sample-bar" role="group" aria-label="Sample documents">
+            <span class="sample-label">Samples:</span>
+            <button type="button" class="sample-btn" data-sample="columnar" aria-pressed="true">
+              Columnar
+            </button>
+            <button type="button" class="sample-btn" data-sample="kv" aria-pressed="false">
+              Key-Value
+            </button>
+            <button type="button" class="sample-btn" data-sample="catalog" aria-pressed="false">
+              Earthquake Catalog
+            </button>
+            <button type="button" class="sample-btn" data-sample="cmt" aria-pressed="false">
+              CMT Solutions
+            </button>
+            <button type="button" class="sample-btn" data-sample="fdsnws" aria-pressed="false">
+              FDSNWS Requests
+            </button>
+            <button type="button" class="sample-btn" data-sample="sweep" aria-pressed="false">
+              Parameter Sweep
+            </button>
+          </div>
+
+          <div class="playground">
+            <div class="pane">
+              <div class="pane-head">
+                <span class="pane-title">input.tkv</span>
+                <button type="button" class="icon-btn" id="copy-input">Copy</button>
+              </div>
+              <label for="tkv-input" class="visually-hidden">TabKV input document</label>
+              <textarea
+                id="tkv-input"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+              ></textarea>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head">
+                <div class="tabs" role="tablist" aria-label="Parsed output view">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="tab-records"
+                    data-view="records"
+                    aria-selected="true"
+                  >
+                    Records
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="tab-table"
+                    data-view="table"
+                    aria-selected="false"
+                  >
+                    Table
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="tab-columnar"
+                    data-view="columnar"
+                    aria-selected="false"
+                  >
+                    Columnar
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="tab-schema"
+                    data-view="schema"
+                    aria-selected="false"
+                  >
+                    Schema
+                  </button>
+                </div>
+                <button type="button" class="icon-btn" id="copy-output">Copy JSON</button>
+              </div>
+              <div class="output-body" id="output-body" role="tabpanel" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="status-bar">
+            <span class="status-badge" id="status-badge">OK</span>
+            <span class="status-meta" id="status-meta"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="why" aria-labelledby="why-title">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="why-title">Why TabKV?</h2>
+            <p class="section-note">
+              Built for flat manifests, parameter sweeps, and catalogs — not deeply nested configs or
+              analytics storage.
+            </p>
+          </div>
+          <div class="table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>Format</th>
+                  <th>Shared Header / <code>${var}</code></th>
+                  <th>Explicit Types &amp; <code>T?</code></th>
+                  <th>Typical Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TabKV</strong></td>
+                  <td>Yes</td>
+                  <td>Yes</td>
+                  <td>Parameter sweeps, catalogs, batch request manifests</td>
+                </tr>
+                <tr>
+                  <td><strong>CSV / TSV</strong></td>
+                  <td>No</td>
+                  <td>No (all strings)</td>
+                  <td>Generic tabular exchange, spreadsheets</td>
+                </tr>
+                <tr>
+                  <td><strong>JSONL / NDJSON</strong></td>
+                  <td>No</td>
+                  <td>Implicit (no schema)</td>
+                  <td>High-volume logs, streaming pipelines</td>
+                </tr>
+                <tr>
+                  <td><strong>JSON</strong></td>
+                  <td>No</td>
+                  <td>Implicit (no schema)</td>
+                  <td>General APIs, nested data exchange</td>
+                </tr>
+                <tr>
+                  <td><strong>YAML / TOML</strong></td>
+                  <td>YAML anchors / No</td>
+                  <td>Implicit</td>
+                  <td>App configuration, infrastructure</td>
+                </tr>
+                <tr>
+                  <td><strong>Parquet / SQLite</strong></td>
+                  <td>Table metadata</td>
+                  <td>Yes</td>
+                  <td>Large-scale analytics, persistent queries</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="spec" aria-labelledby="spec-title">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="spec-title">Spec at a Glance</h2>
+            <p class="section-note">
+              <a href="https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md">
+                Full specification &amp; EBNF &rarr;
+              </a>
+            </p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>3 Orthogonal Directive Pairs</h3>
+              <div class="table-wrap">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Short / Full</th>
+                      <th>Role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>#:D:</code> / <code>#:DELIMITER:</code></td>
+                      <td>Literal field delimiter (default whitespace; single-use; no regex).</td>
+                    </tr>
+                    <tr>
+                      <td><code>#:C:</code> / <code>#:COLUMNS:</code></td>
+                      <td>Enables columnar mode with ordered names and types (single-use).</td>
+                    </tr>
+                    <tr>
+                      <td><code>#:T:</code> / <code>#:TYPES:</code></td>
+                      <td>Default types for free KV mode (mutually exclusive with <code>#:C:</code>).</td>
+                    </tr>
+                    <tr>
+                      <td><code>#:-</code> (e.g. <code>#:---</code>)</td>
+                      <td>Partition separating header from body records.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Nullable &amp; Quoting Rules (<code>T?</code>)</h3>
+              <div class="table-wrap">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Input</th>
+                      <th><code>str</code></th>
+                      <th><code>int</code></th>
+                      <th><code>T?</code></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Unquoted <code>null</code></td>
+                      <td><code>"null"</code></td>
+                      <td>Error</td>
+                      <td><code>null</code></td>
+                    </tr>
+                    <tr>
+                      <td>Unquoted empty cell</td>
+                      <td><code>""</code></td>
+                      <td>Error</td>
+                      <td><code>null</code></td>
+                    </tr>
+                    <tr>
+                      <td>Quoted <code>""</code></td>
+                      <td><code>""</code></td>
+                      <td>Error</td>
+                      <td><code>""</code></td>
+                    </tr>
+                    <tr>
+                      <td>Quoted <code>"null"</code></td>
+                      <td><code>"null"</code></td>
+                      <td>Error</td>
+                      <td><code>"null"</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="rule-list" aria-label="Core syntax rules">
+            <span class="rule-chip">UTF-8 without BOM</span>
+            <span class="rule-chip">1 physical line = 1 record</span>
+            <span class="rule-chip">Keys: <code>[A-Za-z_][A-Za-z0-9_]*</code> (no dots)</span>
+            <span class="rule-chip">Types: <code>str int float bool list dict date time datetime</code></span>
+            <span class="rule-chip">Vars: <code>${key}</code> same header/row; escape as <code>\${</code></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="usage" aria-labelledby="usage-title">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="usage-title">Python API &amp; CLI</h2>
+            <p class="section-note">
+              <a href="https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md">
+                Complete API reference &rarr;
+              </a>
+            </p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card code-card">
+              <div class="code-head">
+                <h3>Python (sync, strict default)</h3>
+                <button type="button" class="icon-btn" data-copy-target="py-snippet">Copy</button>
+              </div>
+              <pre><code id="py-snippet">import tabkv
+
+with open("examples/earthquake_catalog.tkv", encoding="utf-8") as fp:
+    res = tabkv.load(fp, limit=10)       # or loads(s, limit=10)
+
+res.common_vars                          # shared header dict
+res.to_records()                         # merged dicts
+res.to_columnar()                        # dict of column lists
+res.to_json()                            # strict JSON (no NaN)
+
+tkv = tabkv.dumps(res.to_records(), auto_common=True)
+hints = tabkv.suggest_layout(res.to_records())</code></pre>
+            </div>
+
+            <div class="card code-card">
+              <div class="code-head">
+                <h3>CLI (<code>-</code> for stdin)</h3>
+                <button type="button" class="icon-btn" data-copy-target="cli-snippet">Copy</button>
+              </div>
+              <pre><code id="cli-snippet"># O(1) header, columns, types, and common_vars
+tabkv schema data.tkv
+
+# Context-safe preview (full|records|columnar|ndjson)
+tabkv to-json data.tkv --format ndjson --limit 10
+
+# Validate (emits error_count &amp; truncated)
+tabkv check data.tkv --all
+
+# Read-only layout hints &amp; JSON -> .tkv conversion
+tabkv to-tkv data.json --suggest
+tabkv to-tkv data.json --auto-common &gt; out.tkv</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="agents" aria-labelledby="agents-title">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="agents-title">Built for AI Agents</h2>
+            <p class="section-note">
+              Designed for low token overhead, strict errors, and safe streaming previews.
+            </p>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <h3>Self-Contained Skill</h3>
+              <p>
+                Copy or symlink
+                <a href="https://github.com/lynlyf/tabkv/tree/main/skills/tabkv"><code>skills/tabkv/</code></a>
+                into any agent skills directory. It bundles its own references with no parent-repo
+                paths.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Built-In Cheatsheets</h3>
+              <p>
+                Even without the repository or skill file, <code>tabkv --help</code> and
+                <code>python -c "import tabkv; help(tabkv)"</code> emit compact syntax, API, and CLI
+                summaries.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Context-Safe Workflow</h3>
+              <ul>
+                <li><code>schema</code> reads only the header (O(1))</li>
+                <li><code>to-json --limit 10</code> stops early</li>
+                <li><code>check --all</code> reports <code>error_count</code> &amp; <code>truncated</code></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>TabKV · Released under the <a href="https://github.com/lynlyf/tabkv/blob/main/LICENSE">Fn License</a></span>
+        <div class="footer-links">
+          <a href="https://github.com/lynlyf/tabkv">GitHub</a>
+          <a href="https://pypi.org/project/tabkv/">PyPI</a>
+          <a href="https://github.com/lynlyf/tabkv/tree/main/examples">Examples</a>
+          <a href="https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md">Spec</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
