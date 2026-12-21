@@ -2,7 +2,7 @@
 
 面向带公共参数头、支持 `${var}` 复用与基础类型校验的扁平批量记录格式（`.tkv`）及其零依赖 Python 实现。
 
-[English](./README.md) · [规范 (v0.1)](./skills/tabkv/references/tabkv-spec-v0.1.md) · [Python API 与 CLI](./skills/tabkv/references/python_api.md) · [Agent 技能包](./skills/tabkv/SKILL.md)
+[English](./README.md) · [规范](./skills/tabkv/references/tabkv-spec.md) · [Python API 与 CLI](./skills/tabkv/references/python_api.md) · [Agent 技能包](./skills/tabkv/SKILL.md)
 
 ## 与常见格式对比
 

@@ -1,4 +1,4 @@
-"""TabKV (Tabular Key-Value Format, v0.1) - zero-dependency Python parser & serializer.
+"""TabKV (Tabular Key-Value Format) - zero-dependency Python parser & serializer.
 
 Format (.tkv, UTF-8 without BOM, 1 physical line = 1 logical record):
   Header: common `key[:type] = value` vars + directives before `#:-` partition.

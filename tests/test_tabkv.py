@@ -754,5 +754,5 @@ def test_skill_package_is_self_contained() -> None:
     skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
     assert "../" not in skill_text
     assert not (root / "docs").exists()
-    for name in ("tabkv-spec-v0.1.md", "python_api.md"):
+    for name in ("tabkv-spec.md", "python_api.md"):
         assert (skill_dir / "references" / name).is_file()

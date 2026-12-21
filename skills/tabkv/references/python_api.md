@@ -1,6 +1,6 @@
 # TabKV Python API & CLI Reference
 
-Reference for `tabkv` (Python >= 3.10, zero runtime dependencies, fully synchronous API). For the language-independent format specification, see [tabkv-spec-v0.1.md](./tabkv-spec-v0.1.md).
+Reference for `tabkv` (Python >= 3.10, zero runtime dependencies, fully synchronous API). For the language-independent format specification, see [tabkv-spec.md](./tabkv-spec.md).
 
 ---
 

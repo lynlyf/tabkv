@@ -3,7 +3,7 @@ name: tabkv
 description: Reads, writes, validates, and converts TabKV (.tkv) files via CLI or Python API. Use for .tkv files, #:D:/#:C:/#:T:/#:- text, the tabkv package/CLI, or JSON<->TabKV conversion.
 ---
 
-# TabKV (v0.1)
+# TabKV
 
 Plain-text format (`1 line = 1 record`, UTF-8 no BOM): shared `key[:type] = value` header, `#:-` partition, then columnar (`#:C:`) or free KV (`#:T:`) rows.
 
@@ -25,7 +25,7 @@ tabkv to-tkv <data.json|-> --suggest                 # read-only layout hints (n
 tabkv to-tkv <data.json|-> --auto-common             # JSON list or {common_vars,entries} -> .tkv
 ```
 
-Exit codes: `0` ok, `1` syntax/type/ref/encoding/JSON error, `2` IO error. Fallback: `python -m tabkv` (or author directly from `references/tabkv-spec-v0.1.md` if uninstalled).
+Exit codes: `0` ok, `1` syntax/type/ref/encoding/JSON error, `2` IO error. Fallback: `python -m tabkv` (or author directly from `references/tabkv-spec.md` if uninstalled).
 
 ## Python API (Sync, Strict Default, UTF-8)
 
@@ -45,5 +45,5 @@ summary, errs = tabkv.Parser().check_all(fp)           # summary: error_count, t
 
 ## Load References Only When Needed
 
-- [tabkv-spec-v0.1.md](./references/tabkv-spec-v0.1.md): EBNF, exact temporal/numeric bounds, backslash parity, invalid counterexamples.
+- [tabkv-spec.md](./references/tabkv-spec.md): EBNF, exact temporal/numeric bounds, backslash parity, invalid counterexamples.
 - [python_api.md](./references/python_api.md): `DEFAULT_CONFIG`, `Result` API, `key_normalizer`, custom handlers, `on_type_error`/`on_error`, CLI flags.

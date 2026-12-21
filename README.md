@@ -2,7 +2,7 @@
 
 Plain-text tabular key-value format (`.tkv`) with a shared variable header, `${var}` reuse, and typed flat records, plus a zero-dependency Python implementation.
 
-[中文版](https://github.com/lynlyf/tabkv/blob/main/README.zh-CN.md) · [Spec (v0.1)](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec-v0.1.md) · [Python API & CLI](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md) · [Agent Skill](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/SKILL.md)
+[Spec](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/tabkv-spec.md) · [Python API & CLI](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/references/python_api.md) · [Agent Skill](https://github.com/lynlyf/tabkv/blob/main/skills/tabkv/SKILL.md)
 
 ## Format Comparison
 
