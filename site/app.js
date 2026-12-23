@@ -1,4 +1,5 @@
 import { parseTabKV, TabKVError } from "./parser.js";
+import { renderJsonHighlighted, renderTabKVHighlighted } from "./highlight.js";
 
 const SAMPLES = {
   columnar: `base_url = https://example.invalid/events
@@ -63,6 +64,8 @@ const THEMES = ["auto", "light", "dark"];
 const THEME_LABELS = { auto: "Auto", light: "Light", dark: "Dark" };
 
 const inputEl = document.getElementById("tkv-input");
+const highlightEl = document.getElementById("tkv-highlight");
+const gutterEl = document.getElementById("tkv-gutter");
 const outputEl = document.getElementById("output-body");
 const badgeEl = document.getElementById("status-badge");
 const metaEl = document.getElementById("status-meta");
@@ -75,17 +78,33 @@ const tabButtons = [...document.querySelectorAll(".tab-btn")];
 let currentView = "records";
 let lastJsonText = "";
 
-function formatCell(val) {
-  if (val === null || val === undefined) return "null";
-  if (typeof val === "object") return JSON.stringify(val);
-  return String(val);
+function renderGutter(text, errorLine = null) {
+  const count = text.split("\n").length;
+  const frag = document.createDocumentFragment();
+  for (let i = 1; i <= count; i += 1) {
+    const num = document.createElement("span");
+    num.className = "gutter-num";
+    if (errorLine === i) num.classList.add("is-error-line");
+    num.textContent = String(i);
+    frag.append(num);
+  }
+  gutterEl.replaceChildren(frag);
+}
+
+function syncScroll() {
+  const pre = highlightEl.parentElement;
+  if (pre) {
+    pre.scrollTop = inputEl.scrollTop;
+    pre.scrollLeft = inputEl.scrollLeft;
+  }
+  gutterEl.scrollTop = inputEl.scrollTop;
 }
 
 function renderJson(data) {
   const pre = document.createElement("pre");
   const code = document.createElement("code");
   lastJsonText = JSON.stringify(data, null, 2);
-  code.textContent = lastJsonText;
+  renderJsonHighlighted(code, lastJsonText);
   pre.append(code);
   outputEl.replaceChildren(pre);
 }
@@ -99,6 +118,14 @@ function renderTable(parsed) {
     lastJsonText = "[]";
     return;
   }
+  const typeByCol = new Map();
+  for (const col of parsed.schema.columns) {
+    typeByCol.set(col.name, col.type);
+  }
+  for (const [k, v] of Object.entries(parsed.schema.types || {})) {
+    if (!typeByCol.has(k)) typeByCol.set(k, v);
+  }
+
   const cols =
     parsed.schema.columns.length > 0
       ? parsed.schema.columns.map((c) => c.name)
@@ -114,7 +141,18 @@ function renderTable(parsed) {
   const headRow = document.createElement("tr");
   for (const col of cols) {
     const th = document.createElement("th");
-    th.textContent = col;
+    const box = document.createElement("span");
+    box.className = "col-head";
+    const nameEl = document.createElement("span");
+    nameEl.textContent = col;
+    box.append(nameEl);
+    if (typeByCol.has(col)) {
+      const pill = document.createElement("span");
+      pill.className = "type-pill";
+      pill.textContent = typeByCol.get(col);
+      box.append(pill);
+    }
+    th.append(box);
     headRow.append(th);
   }
   thead.append(headRow);
@@ -126,8 +164,29 @@ function renderTable(parsed) {
     for (const col of cols) {
       const td = document.createElement("td");
       const val = Object.prototype.hasOwnProperty.call(entry, col) ? entry[col] : null;
-      if (val === null) td.className = "null-cell";
-      td.textContent = formatCell(val);
+      if (val === null) {
+        const pill = document.createElement("span");
+        pill.className = "null-pill";
+        pill.textContent = "null";
+        td.append(pill);
+      } else if (typeof val === "boolean") {
+        const pill = document.createElement("span");
+        pill.className = val ? "bool-pill" : "bool-pill is-false";
+        pill.textContent = String(val);
+        td.append(pill);
+      } else if (typeof val === "number") {
+        td.className = "num-cell";
+        td.textContent = String(val);
+      } else if (typeof val === "object") {
+        td.className = "mono-cell";
+        td.textContent = JSON.stringify(val);
+      } else {
+        const s = String(val);
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s) || /^https?:\/\//.test(s)) {
+          td.className = "mono-cell";
+        }
+        td.textContent = s;
+      }
       tr.append(td);
     }
     tbody.append(tr);
@@ -140,23 +199,30 @@ function renderTable(parsed) {
 
 function renderError(err) {
   const code = err instanceof TabKVError ? err.code : "ERROR";
-  const line = err instanceof TabKVError && err.line !== null ? `Line ${err.line}: ` : "";
+  const errLine = err instanceof TabKVError && err.line !== null ? err.line : null;
+  const linePrefix = errLine !== null ? `Line ${errLine}: ` : "";
   const box = document.createElement("div");
   box.className = "error-box";
-  box.textContent = `${code}\n${line}${err.message}`;
+  box.textContent = `${code}\n${linePrefix}${err.message}`;
   outputEl.replaceChildren(box);
 
-  const payload = { code, line: err.line ?? null, message: err.message };
+  renderTabKVHighlighted(highlightEl, inputEl.value, errLine);
+  renderGutter(inputEl.value, errLine);
+
+  const payload = { code, line: errLine, message: err.message };
   lastJsonText = JSON.stringify(payload, null, 2);
 
   badgeEl.textContent = code;
   badgeEl.classList.add("is-error");
-  metaEl.textContent = err.line !== null && err.line !== undefined ? `line ${err.line}` : "";
+  metaEl.textContent = errLine !== null ? `line ${errLine}` : "";
 }
 
 function update() {
   try {
     const parsed = parseTabKV(inputEl.value);
+    renderTabKVHighlighted(highlightEl, inputEl.value, null);
+    renderGutter(inputEl.value, null);
+
     badgeEl.textContent = "VALID";
     badgeEl.classList.remove("is-error");
     const delimDisplay = JSON.stringify(parsed.schema.delimiter);
@@ -174,6 +240,7 @@ function update() {
   } catch (err) {
     renderError(err);
   }
+  syncScroll();
 }
 
 async function copyText(text, btn, idleLabel) {
@@ -255,6 +322,7 @@ inputEl.addEventListener("input", () => {
   sampleButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
   update();
 });
+inputEl.addEventListener("scroll", syncScroll);
 
 copyOutputBtn.addEventListener("click", () => copyText(lastJsonText, copyOutputBtn, "Copy JSON"));
 copyInputBtn.addEventListener("click", () => copyText(inputEl.value, copyInputBtn, "Copy"));

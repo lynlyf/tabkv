@@ -100,12 +100,19 @@
                 <button type="button" class="icon-btn" id="copy-input">Copy</button>
               </div>
               <label for="tkv-input" class="visually-hidden">TabKV input document</label>
-              <textarea
-                id="tkv-input"
-                spellcheck="false"
-                autocapitalize="off"
-                autocomplete="off"
-              ></textarea>
+              <div class="editor-shell">
+                <div class="editor-gutter" id="tkv-gutter" aria-hidden="true"></div>
+                <div class="editor-stack">
+                  <pre class="editor-highlight" aria-hidden="true"><code id="tkv-highlight"></code></pre>
+                  <textarea
+                    id="tkv-input"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    wrap="off"
+                  ></textarea>
+                </div>
+              </div>
             </div>
 
             <div class="pane">
