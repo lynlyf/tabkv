@@ -756,3 +756,22 @@ def test_skill_package_is_self_contained() -> None:
     assert not (root / "docs").exists()
     for name in ("tabkv-spec.md", "python_api.md"):
         assert (skill_dir / "references" / name).is_file()
+
+
+def test_body_directive_rejection_and_spaced_trailing_delim() -> None:
+    # Non-partition #: lines inside the body must be rejected (and collected)
+    with pytest.raises(TabKVSyntaxError):
+        tabkv.loads("#:-\n#:UNKNOWN\na=1\n")
+    summary, errs = tabkv.Parser().check_all(StringIO("#:-\n#:UNKNOWN\na=1\n"))
+    assert summary["ok"] is False
+    assert [e["line"] for e in errs] == [2]
+    assert summary["entries"] == 1
+
+    # Spaced delimiter trailing at EOL in KV mode preserves delimiter edge space
+    assert tabkv.loads('#:D: " , "\n#:-\na=1 , b=2 , \n').entries == [
+        {"a": "1", "b": "2"}
+    ]
+    # Spaced delimiter row with empty first col and '#tag' second col stays data
+    assert tabkv.loads('#:D: " , "\n#:C: a:str b:str\n#:-\n , #tag\n').entries == [
+        {"a": "", "b": "#tag"}
+    ]

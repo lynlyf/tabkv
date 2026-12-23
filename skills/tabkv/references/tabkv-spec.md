@@ -76,16 +76,16 @@ ws               = { " " | "\t" } ;
 
 ## 3. Document Structure & Boundaries
 1. **Encoding and line endings**: UTF-8 without BOM; invalid byte sequences must fail. Both LF (`\n`) and CRLF (`\r\n`) are supported.
-2. **Comments and blank lines**: Lines starting with `#` (and not `#:`) are ignored as comments; whitespace-only lines are ignored.
+2. **Comments and blank lines**: Lines starting with `#` (and not `#:`) are ignored as comments; whitespace-only lines are ignored. Inline `# comment` stripping applies **only** to directive lines (common variable lines and entry values keep `#` literally, e.g. `a = 1 # note` parses as `"1 # note"`). Non-partition `#:` lines inside the body are invalid.
 3. **Partition marker `#:-`**:
    - Any line starting with `#:-` is a partition marker (`#:-`, `#:---`, `#:----------`, etc.; trailing chars ignored; `#:---` recommended in examples);
    - Everything before the first partition is the **header** (directives + `key[:type] = value` common vars);
    - Everything after the first partition is the **body**; a second partition ends the body and remaining lines are ignored;
    - Without a partition marker, the file is header-only (standalone lines without `=` are invalid).
 4. **Two body modes (mutually exclusive `#:C:` vs `#:T:`)**:
-   - **Columnar mode** (`#:C:` / `#:COLUMNS:` declared): each line splits by delimiter into positional values; missing trailing columns count as unquoted empty cells; extra trailing fields are ignored.
+   - **Columnar mode** (`#:C:` / `#:COLUMNS:` declared): each line splits by delimiter into positional values; missing trailing columns count as unquoted empty cells; extra trailing fields are ignored (implementations should emit a warning).
    - **Free key-value mode** (no `#:C:`): each line consists of delimiter-separated `key[:type]=value` pairs; inline `:type` overrides `#:T:`.
-5. **Single-line records and escapes**: Each record occupies exactly 1 physical line; newlines, tabs, and quotes inside quoted strings use `\n`, `\r`, `\t`, `\"`, `\'`, `\\`.
+5. **Single-line records and escapes**: Each record occupies exactly 1 physical line; newlines, tabs, and quotes inside quoted strings use `\n`, `\r`, `\t`, `\"`, `\'`, `\\`. Unrecognized backslash escapes (e.g. `\q`) are preserved literally as `\q`.
 
 ---
 
@@ -95,7 +95,7 @@ ws               = { " " | "\t" } ;
 | :--- | :--- | :--- | :--- | :--- |
 | `#:D:` | `#:DELIMITER:` | `#:D: <literal>` | `#:D: ,` / `#:DELIMITER: \|` | Sets literal field delimiter (single declaration only; default whitespace `[ \t]+`; write tab as `#:D: "\t"` or raw `\t`). Regex delimiters forbidden; must not contain `#`, `$`, `=`, `"`, `'`, `\n`, `\r`. |
 | `#:C:` | `#:COLUMNS:` | `#:C: col1[:t1] ...` | `#:COLUMNS: id:int name:str?` | **Enables columnar mode** with ordered column names and types (single declaration, unique names). Mutually exclusive with `#:T:`. |
-| `#:T:` | `#:TYPES:` | `#:T: k1:t1 k2=t2 ...` | `#:TYPES: id:int score:float` | **Default types for free KV mode** (does not enable columnar mode, does not apply to common vars, unique keys). Mutually exclusive with `#:C:`. |
+| `#:T:` | `#:TYPES:` | `#:T: k1:t1 k2=t2 ...` | `#:TYPES: id:int score:float` | **Default types for free KV mode** (multiple `#:T:` lines allowed and merged; keys must remain unique across lines; does not apply to common vars). Mutually exclusive with `#:C:`. |
 
 ---
 
@@ -106,7 +106,7 @@ ws               = { " " | "\t" } ;
 | :--- | :--- |
 | `str` | Raw text (default) |
 | `int` | Strict ASCII decimal integer (optional `+`/`-`; underscores `_` and non-ASCII digits forbidden) |
-| `float` | IEEE-754 floating-point number (underscores `_` forbidden) |
+| `float` | IEEE-754 floating-point number (underscores `_` forbidden; case-insensitive `inf`/`-inf`/`infinity`/`nan` accepted, though strict JSON exporters reject non-finite values) |
 | `bool` | Case-insensitive: `true`/`yes`/`on`/`1` -> true; `false`/`no`/`off`/`0` -> false |
 | `list` | Standard JSON array (quote when containing delimiter, e.g. `"[1, 2]"`) |
 | `dict` | Standard JSON object (quote when containing delimiter, e.g. `'{"a": 1}'`) |
@@ -135,7 +135,7 @@ ws               = { " " | "\t" } ;
 Compliant parsers must explicitly reject:
 1. Header lines without `=`: `env prod` (missing `=` or `#:-` partition).
 2. Invalid or quoted keys: `123id = 1`, `bad-key = 1`, `db.host = 1`, `"env" = prod`, `=val`, dangling colon `a: = 1`.
-3. Declaring both `#:C:` and `#:T:`, duplicate `#:D:` or `#:C:`, unknown directives, duplicate `#:C:` column names, duplicate `#:T:` keys, or duplicate header common vars.
+3. Declaring both `#:C:` and `#:T:`, duplicate `#:D:` or `#:C:`, unknown directives, non-partition `#:` lines inside the body, duplicate `#:C:` column names, duplicate `#:T:` keys (within or across lines), or duplicate header common vars.
 4. Free KV entries missing `=` (`id=1, broken, name=Alice`) or duplicate keys within the same row (`id=1, id=2`).
 5. Unterminated quotes (`name="Alice`), unexpected trailing chars after quotes (`a="foo"bar`), or regex delimiters (`#:D: //\s+//`).
 6. Undefined variables, circular references (`a="${b}"` / `b="${a}"`), or cross-row references. Nested expansion is unsupported (in `${a_${b}}` only inner `${b}` is substituted; outer text is not re-evaluated). Non-`key` expressions like `${a.b}` are not treated as variable references.

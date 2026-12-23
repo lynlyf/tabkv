@@ -9,7 +9,7 @@ from typing import IO, Any, TypeVar
 from .datatypes import DEFAULT_TYPE_HANDLERS, TypeHandler
 from .directives import Directives, parse_directives
 from .errors import TabKVError, TabKVSyntaxError
-from .lexer import is_valid_key
+from .lexer import is_valid_key, strip_for_delimiter
 from .records import (
     _parse_columnar_entry,
     _parse_common_vars,
@@ -286,16 +286,22 @@ class Parser:
 
         def _entry_iter() -> Iterator[dict[str, Any]]:
             for raw_line, line_num in lines:
-                stripped = (
-                    raw_line.strip(" ") if delimiter == "\t" else raw_line.strip()
-                )
+                stripped = strip_for_delimiter(raw_line, delimiter)
                 if not stripped:
                     continue
 
                 if stripped.startswith(_DIRECTIVE_PREFIX):
                     if stripped.startswith(_PARTITION_MARKER):
                         break
-                    continue
+                    err = TabKVSyntaxError(
+                        f"Directives are only allowed in the header before "
+                        f"'{_PARTITION_MARKER}': '{stripped}'.",
+                        line_num,
+                    )
+                    if on_row_error is not None:
+                        on_row_error(err)
+                        continue
+                    raise err
 
                 if stripped.startswith(_COMMENT_PREFIX):
                     continue

@@ -118,14 +118,24 @@ def _find_delimiter_span(s: str, pos: int, delimiter: str | None) -> int | None:
     return None
 
 
+def strip_for_delimiter(s: str, delimiter: str | None) -> str:
+    """Trims outer whitespace without stripping characters needed by `delimiter`."""
+    if not s.strip():
+        return ""
+    if delimiter == "\t":
+        return s.strip(" ")
+    if delimiter is not None and delimiter != delimiter.strip():
+        return s
+    return s.strip()
+
+
 def split_fields_with_quotes(
     s: str,
     delimiter: str | None = None,
     line_num: int | None = None,
 ) -> list[tuple[str, bool]]:
     """Splits a record into `(value, is_quoted)` pairs, respecting quotes."""
-    # Preserve significant empty tab-delimited columns at line edges.
-    s = s.strip(" ") if delimiter == "\t" else s.strip()
+    s = strip_for_delimiter(s, delimiter)
     if not s:
         return []
 
@@ -219,7 +229,7 @@ def parse_assignments_with_quotes(
     line_num: int | None = None,
 ) -> dict[str, tuple[str, bool]]:
     """Parses `key=value` pairs into `{key: (value, is_quoted)}`."""
-    s = s.strip(" ") if delimiter == "\t" else s.strip()
+    s = strip_for_delimiter(s, delimiter)
     if not s:
         return {}
 

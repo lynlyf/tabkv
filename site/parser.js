@@ -122,8 +122,15 @@ function trimSpacesOnly(s) {
   return s.replace(/^ +| +$/g, "");
 }
 
+function stripForDelimiter(s, delimiter) {
+  if (!s.trim()) return "";
+  if (delimiter === "\t") return trimSpacesOnly(s);
+  if (delimiter !== null && delimiter !== delimiter.trim()) return s;
+  return s.trim();
+}
+
 function splitFieldsWithQuotes(input, delimiter, lineNum) {
-  const s = delimiter === "\t" ? trimSpacesOnly(input) : input.trim();
+  const s = stripForDelimiter(input, delimiter);
   if (!s) return [];
 
   const fields = [];
@@ -215,7 +222,7 @@ function splitFieldsWithQuotes(input, delimiter, lineNum) {
 }
 
 function parseAssignmentsWithQuotes(input, delimiter, lineNum) {
-  const s = delimiter === "\t" ? trimSpacesOnly(input) : input.trim();
+  const s = stripForDelimiter(input, delimiter);
   if (!s) return new Map();
 
   const parsed = new Map();
@@ -415,9 +422,16 @@ function convertValue(valueStr, typeSpec, key, lineNum, isQuoted) {
     case "int":
       if (!INT_RE.test(valueStr)) fail(`Invalid int format: '${valueStr}'`);
       return Number.parseInt(valueStr, 10);
-    case "float":
+    case "float": {
       if (!FLOAT_RE.test(valueStr)) fail(`Invalid float format: '${valueStr}'`);
+      const low = valueStr.toLowerCase();
+      if (low === "inf" || low === "+inf" || low === "infinity" || low === "+infinity") {
+        return Infinity;
+      }
+      if (low === "-inf" || low === "-infinity") return -Infinity;
+      if (low === "nan" || low === "+nan" || low === "-nan") return NaN;
       return Number(valueStr);
+    }
     case "bool": {
       const low = valueStr.toLowerCase();
       if (["true", "yes", "on", "1"].includes(low)) return true;
@@ -466,7 +480,7 @@ function convertValue(valueStr, typeSpec, key, lineNum, isQuoted) {
       }
       m = DATETIME_ALT_RE.exec(valueStr);
       if (m && isValidCalendarDate(m[1], m[2], m[3]) && Number(m[4]) <= 23 && Number(m[5]) <= 59 && Number(m[6]) <= 59) {
-        return valueStr;
+        return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`;
       }
       fail(`Invalid datetime format: '${valueStr}'`);
     }
@@ -565,11 +579,15 @@ export function parseTabKV(text) {
   for (let i = bodyStart; i < lines.length; i += 1) {
     const raw = lines[i];
     const lineNum = i + 1;
-    const stripped = directives.delimiter === "\t" ? trimSpacesOnly(raw) : raw.trim();
+    const stripped = stripForDelimiter(raw, directives.delimiter);
     if (!stripped) continue;
     if (stripped.startsWith("#:")) {
       if (stripped.startsWith("#:-")) break;
-      continue;
+      throw new TabKVError(
+        "SYNTAX_ERROR",
+        `Directives are only allowed in the header before '#:-': '${stripped}'.`,
+        lineNum,
+      );
     }
     if (stripped.startsWith("#")) continue;
 
