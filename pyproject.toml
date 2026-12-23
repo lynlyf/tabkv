@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tabkv"
-version = "0.1.0"
+version = "0.1.1"
 description = "Plain-text tabular key-value format (.tkv) specification with a zero-dependency Python reference implementation, CLI, and self-contained agent skill."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -22,7 +22,7 @@ from .errors import TabKVError
 from .result import Result
 from .serializer import dump, dumps, suggest_layout
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Parser",
