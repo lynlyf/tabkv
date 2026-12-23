@@ -75,7 +75,7 @@ const themeBtn = document.getElementById("theme-toggle");
 const sampleButtons = [...document.querySelectorAll(".sample-btn")];
 const tabButtons = [...document.querySelectorAll(".tab-btn")];
 
-let currentView = "records";
+let currentView = "table";
 let lastJsonText = "";
 
 function renderGutter(text, errorLine = null) {
@@ -109,13 +109,89 @@ function renderJson(data) {
   outputEl.replaceChildren(pre);
 }
 
+function appendCommonStrip(container, commonVars) {
+  const entries = Object.entries(commonVars || {});
+  if (entries.length === 0) return;
+
+  const strip = document.createElement("div");
+  strip.className = "common-strip";
+
+  const label = document.createElement("span");
+  label.className = "common-strip-label";
+  label.textContent = `Common Header (${entries.length})`;
+  strip.append(label);
+
+  const pills = document.createElement("div");
+  pills.className = "common-pills";
+  for (const [k, v] of entries) {
+    const chip = document.createElement("span");
+    chip.className = "kv-chip";
+
+    const keyEl = document.createElement("span");
+    keyEl.className = "kv-chip-key";
+    keyEl.textContent = k;
+
+    const eqEl = document.createElement("span");
+    eqEl.className = "kv-chip-eq";
+    eqEl.textContent = "=";
+
+    const valEl = document.createElement("span");
+    valEl.className = "kv-chip-val";
+    if (v === null) {
+      valEl.classList.add("is-null");
+      valEl.textContent = "null";
+    } else if (typeof v === "boolean") {
+      valEl.classList.add("is-bool");
+      valEl.textContent = String(v);
+    } else if (typeof v === "number") {
+      valEl.classList.add("is-num");
+      valEl.textContent = String(v);
+    } else if (typeof v === "object") {
+      valEl.textContent = JSON.stringify(v);
+    } else {
+      valEl.classList.add("is-str");
+      valEl.textContent = String(v);
+    }
+
+    chip.append(keyEl, eqEl, valEl);
+    pills.append(chip);
+  }
+  strip.append(pills);
+  container.append(strip);
+}
+
+function appendObjectCell(td, val) {
+  const box = document.createElement("div");
+  box.className = "json-chip";
+  if (Array.isArray(val)) {
+    for (const item of val) {
+      const tag = document.createElement("span");
+      tag.className = "mini-tag";
+      tag.textContent = typeof item === "object" ? JSON.stringify(item) : String(item);
+      box.append(tag);
+    }
+  } else {
+    for (const [k, v] of Object.entries(val)) {
+      const tag = document.createElement("span");
+      tag.className = "mini-tag";
+      tag.textContent = `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`;
+      box.append(tag);
+    }
+  }
+  td.append(box);
+}
+
 function renderTable(parsed) {
+  const frag = document.createDocumentFragment();
+  appendCommonStrip(frag, parsed.common_vars);
+
   if (parsed.entries.length === 0) {
     const p = document.createElement("p");
     p.className = "section-note";
     p.textContent = "No body entries.";
-    outputEl.replaceChildren(p);
-    lastJsonText = "[]";
+    frag.append(p);
+    outputEl.replaceChildren(frag);
+    lastJsonText = JSON.stringify(parsed.common_vars, null, 2);
     return;
   }
   const typeByCol = new Map();
@@ -136,9 +212,15 @@ function renderTable(parsed) {
   wrap.tabIndex = 0;
 
   const table = document.createElement("table");
-  table.className = "table-compact";
+  table.className = "table-compact table-visual";
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
+
+  const idxTh = document.createElement("th");
+  idxTh.className = "row-idx";
+  idxTh.textContent = "#";
+  headRow.append(idxTh);
+
   for (const col of cols) {
     const th = document.createElement("th");
     const box = document.createElement("span");
@@ -159,8 +241,15 @@ function renderTable(parsed) {
   table.append(thead);
 
   const tbody = document.createElement("tbody");
-  for (const entry of parsed.entries) {
+  for (let rowIdx = 0; rowIdx < parsed.entries.length; rowIdx += 1) {
+    const entry = parsed.entries[rowIdx];
     const tr = document.createElement("tr");
+
+    const idxTd = document.createElement("td");
+    idxTd.className = "row-idx";
+    idxTd.textContent = String(rowIdx + 1);
+    tr.append(idxTd);
+
     for (const col of cols) {
       const td = document.createElement("td");
       const val = Object.prototype.hasOwnProperty.call(entry, col) ? entry[col] : null;
@@ -178,8 +267,7 @@ function renderTable(parsed) {
         td.className = "num-cell";
         td.textContent = String(val);
       } else if (typeof val === "object") {
-        td.className = "mono-cell";
-        td.textContent = JSON.stringify(val);
+        appendObjectCell(td, val);
       } else {
         const s = String(val);
         if (/^\d{4}-\d{2}-\d{2}T/.test(s) || /^https?:\/\//.test(s)) {
@@ -193,7 +281,8 @@ function renderTable(parsed) {
   }
   table.append(tbody);
   wrap.append(table);
-  outputEl.replaceChildren(wrap);
+  frag.append(wrap);
+  outputEl.replaceChildren(frag);
   lastJsonText = JSON.stringify(parsed.records, null, 2);
 }
 
