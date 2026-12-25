@@ -273,11 +273,8 @@ export function renderTabKVHighlighted(container, text, errorLine = null) {
       appendKvLine(lineEl, raw, delimiter);
     }
 
-    if (idx < lines.length - 1) lineEl.append(document.createTextNode("\n"));
     frag.append(lineEl);
   }
-  // Ensure trailing newline keeps scroll height matched with textarea.
-  if (text.endsWith("\n")) frag.append(document.createTextNode("\n"));
   container.replaceChildren(frag);
 }
 

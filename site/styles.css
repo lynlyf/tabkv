@@ -602,8 +602,10 @@ textarea:focus-visible {
 }
 
 .hl-line {
-  display: inline-block;
+  display: block;
+  width: max-content;
   min-width: 100%;
+  min-height: var(--editor-line-height);
 }
 
 .hl-line.is-error-line {

@@ -387,6 +387,10 @@ sampleButtons.forEach((btn) => {
     if (!key || !SAMPLES[key]) return;
     sampleButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     inputEl.value = SAMPLES[key];
+    inputEl.scrollTop = 0;
+    inputEl.scrollLeft = 0;
+    outputEl.scrollTop = 0;
+    outputEl.scrollLeft = 0;
     update();
   });
 });
@@ -395,6 +399,8 @@ tabButtons.forEach((btn, idx) => {
   btn.addEventListener("click", () => {
     currentView = btn.dataset.view;
     tabButtons.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+    outputEl.scrollTop = 0;
+    outputEl.scrollLeft = 0;
     update();
   });
   btn.addEventListener("keydown", (e) => {
